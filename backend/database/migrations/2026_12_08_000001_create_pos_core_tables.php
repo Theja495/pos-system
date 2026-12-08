@@ -9,6 +9,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // The initial schema is provisioned directly on Supabase before deployment.
+        // This guard lets Laravel record the baseline migration without recreating it.
+        if (Schema::hasTable('users')) {
+            return;
+        }
+
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name', 150);
