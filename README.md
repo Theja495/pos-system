@@ -4,28 +4,88 @@ A standalone point-of-sale platform. It does not depend on an external POS API.
 
 ## Technology stack
 - **Web Back Office:** React
-- **Backend API:** Laravel
-- **Central database:** PostgreSQL
+- **Backend API:** Laravel 12 + Sanctum
+- **Central database:** Supabase PostgreSQL
 - **Android POS:** Flutter
 - **Offline billing:** SQLite
 
-## Planned repository structure
+## Repository structure
 - `src/` — React Back Office
 - `backend/` — Laravel API
-- `mobile/` — Flutter Android application
+- `mobile/` — Flutter Android application (planned)
 - `docs/` — architecture and implementation notes
 
+## Backend API
+
+The Laravel API lives in `backend/`. Current endpoints:
+- `GET /up` — Laravel service health check
+- `GET /api/health` — API health check
+- `POST /api/auth/login` — issue a Sanctum bearer token
+- `GET /api/auth/me` — current authenticated user
+- `POST /api/auth/logout` — revoke current token
+- `apiResource /api/categories` — authenticated category CRUD
+- `apiResource /api/products` — authenticated product CRUD
+- `apiResource /api/customers` — authenticated customer CRUD
+
+All business endpoints require `Authorization: Bearer <token>`. Login is rate-limited. Inactive users cannot sign in. CORS origins are configured using `CORS_ALLOWED_ORIGINS`; the default includes the GitHub Pages origin and local Vite development.
+
+### Local backend setup
+
+Requirements: PHP 8.3+, Composer 2+, PostgreSQL PDO extension.
+
+1. Copy `backend/.env.example` to `backend/.env`.
+2. Configure the Supabase PostgreSQL connection values in `.env`. Use the project's connection details from Supabase Dashboard → Connect. Keep the database password private; never commit `.env`.
+3. From `backend/`, install dependencies and generate an app key:
+   ```bash
+   composer install
+   php artisan key:generate
+   php artisan migrate
+   php artisan pos:make-admin
+   php artisan serve
+   ```
+4. The admin command asks for a name, email and password interactively. Use a strong password of at least 12 characters. It creates or updates that email as the `owner` role. Do not place credentials in source control.
+5. API base URL locally: `http://127.0.0.1:8000/api`.
+
+The initial database schema has already been provisioned in the `pos-system` Supabase project. The first Laravel migration checks for the existing `users` table and skips recreating the schema when it is already present, then Laravel records the migration in its own migration ledger.
+
+### Login example
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{
+  "email": "owner@example.com",
+  "password": "your-private-password"
+}
+```
+
+The response contains a bearer token and user profile. Send the token in the Authorization header for protected routes. Never send tokens or passwords to public logs or commit them.
+
+### Deployment notes
+
+The `backend/Dockerfile` builds the Laravel API for a container host such as Render. Configure secrets as environment variables in the host dashboard:
+- `APP_KEY` — generate with `php artisan key:generate --show`
+- `APP_ENV=production`
+- `APP_DEBUG=false`
+- `APP_URL` — deployed HTTPS API URL
+- `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SSLMODE=require`
+- `CORS_ALLOWED_ORIGINS=https://theja495.github.io`
+
+Use Supabase's recommended connection method for the selected host and region. Do not commit credentials, service-role keys, or the database password. Free Render services may sleep when idle and have cold-start delays; do not rely on the free tier for uninterrupted production checkout.
+
 ## Data ownership
+
 Products, categories, customers, shops, users, roles, sales, payments, inventory and settings are managed by this POS platform's own database.
 
 ## Development status
-The React dashboard is scaffolded. Backend and Android foundations are being added incrementally. Do not use this project in production until authentication, authorization, migrations, validation, tests, backup and deployment configuration are completed.
 
-## Local development
+The database core (users, categories, products, customers and Sanctum tokens), RLS protections, Laravel API routes, token login/logout, CORS config, admin bootstrap command and container build foundation are in place. API integration tests against the deployed service, role-permission enforcement, shops/inventory/sales modules, offline sync, backups and production readiness checks are still pending. Do not use this project for production billing until these are completed.
+
+## React local development
+
 Install Node.js, then run:
 ```bash
 npm install
 npm run dev
 ```
-
-Backend and Flutter setup instructions will be added with their respective application foundations.
