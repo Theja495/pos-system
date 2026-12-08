@@ -16,7 +16,7 @@ export default function App(){
   <aside className={`sidebar ${menuOpen?'open':''}`}>
    <div className="brand"><div className="mark">P</div><div><b>POS System</b><small>BACK OFFICE</small></div></div>
    <div className="workspace"><i/> Main Workspace <ChevronDown size={15}/></div>
-   <nav>{nav.map((item,i)=>item.length===1?<div className="nav-title" key={i}>{item[0]}</div>:<button key={item[0]} className={active===item[0]?'nav active':'nav'} onClick={()=>{setActive(item[0]);setMenuOpen(false)}}><item[1] size={18}/>{item[0]}</button>)}</nav>
+   <nav>{nav.map((item,i)=>{if(item.length===1)return <div className="nav-title" key={i}>{item[0]}</div>;const Icon=item[1];return <button key={item[0]} className={active===item[0]?'nav active':'nav'} onClick={()=>{setActive(item[0]);setMenuOpen(false)}}><Icon size={18}/>{item[0]}</button>;})}</nav>
    <div className="help"><CircleHelp size={17}/> Help & support</div>
   </aside>
   <main className="main">
