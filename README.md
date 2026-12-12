@@ -27,7 +27,7 @@ The Laravel API lives in `backend/`. Current endpoints:
 - `apiResource /api/products` — authenticated product CRUD
 - `apiResource /api/customers` — authenticated customer CRUD
 
-All business endpoints require `Authorization: Bearer <token>`. Login is rate-limited. Inactive users cannot sign in. CORS origins are configured using `CORS_ALLOWED_ORIGINS`; the default includes the GitHub Pages origin and local Vite development.
+All business endpoints require `Authorization: Bearer <token>`. Authenticated users can read catalogue and customer records. Only `owner` and `admin` roles can create, update, or delete categories, products, and customers; other roles receive HTTP 403. Login is rate-limited. Inactive users cannot sign in. CORS origins are configured using `CORS_ALLOWED_ORIGINS`; set this to the exact Back Office origin(s), separated by commas.
 
 ### Local backend setup
 
@@ -83,6 +83,10 @@ Products, categories, customers, shops, users, roles, sales, payments, inventory
 The database core (users, categories, products, customers and Sanctum tokens), RLS protections, Laravel API routes, token login/logout, CORS config, admin bootstrap command and container build foundation are in place. API integration tests against the deployed service, role-permission enforcement, shops/inventory/sales modules, offline sync, backups and production readiness checks are still pending. Do not use this project for production billing until these are completed.
 
 ## React local development
+
+Set `VITE_API_BASE_URL` in a local `.env` file (for example `http://127.0.0.1:8000/api`). For the Tailscale server use `http://100.91.202.1/api`; each device using that URL must be connected to Tailscale. The value is embedded in the public frontend build, so it must never contain credentials or secrets. The default is the Tailscale URL above.
+
+**GitHub Pages deployment requirement:** GitHub Pages serves the frontend over HTTPS. Browsers block its requests to the currently known HTTP Tailscale API URL as mixed content, even with correct CORS headers. Before using the hosted page, provide an HTTPS API origin reachable by the intended devices and build with that URL, for example `VITE_API_BASE_URL=https://api.example.com/api`. Do not expose the API publicly until HTTPS and access controls are configured. Tailscale users can use the HTTP API from a local HTTP Vite development server while connected to the tailnet.
 
 Install Node.js, then run:
 ```bash

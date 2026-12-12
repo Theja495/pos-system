@@ -9,7 +9,15 @@ Route::post('/auth/login', [AuthController::class,'login'])->middleware('throttl
 Route::middleware('auth:sanctum')->group(function () {
  Route::get('/auth/me',[AuthController::class,'me']);
  Route::post('/auth/logout',[AuthController::class,'logout']);
- Route::apiResource('categories',CategoryController::class);
- Route::apiResource('products',ProductController::class);
- Route::apiResource('customers',CustomerController::class);
+ Route::get('categories',[CategoryController::class,'index']);
+ Route::get('categories/{category}',[CategoryController::class,'show']);
+ Route::get('products',[ProductController::class,'index']);
+ Route::get('products/{product}',[ProductController::class,'show']);
+ Route::get('customers',[CustomerController::class,'index']);
+ Route::get('customers/{customer}',[CustomerController::class,'show']);
+ Route::middleware('catalog.manager')->group(function () {
+  Route::apiResource('categories',CategoryController::class)->except(['index','show']);
+  Route::apiResource('products',ProductController::class)->except(['index','show']);
+  Route::apiResource('customers',CustomerController::class)->except(['index','show']);
+ });
 });
