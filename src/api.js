@@ -35,4 +35,10 @@ export async function list(path) {
 export const create = (path, values) => request(path, { method: 'POST', body: JSON.stringify(values) });
 export const update = (path, id, values) => request(`${path}/${id}`, { method: 'PUT', body: JSON.stringify(values) });
 export const remove = (path, id) => request(`${path}/${id}`, { method: 'DELETE' });
+export async function uploadImage(file, type) {
+  const body = new FormData();
+  body.append('image', file);
+  body.append('type', type);
+  return request('/media/image', { method: 'POST', body });
+}
 export { API_BASE_URL };

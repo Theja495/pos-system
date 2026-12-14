@@ -23,6 +23,7 @@ The Laravel API lives in `backend/`. Current endpoints:
 - `POST /api/auth/login` — issue a Sanctum bearer token
 - `GET /api/auth/me` — current authenticated user
 - `POST /api/auth/logout` — revoke current token
+- `POST /api/media/image` — upload an authorized product or category image (max 2 MB)
 - `apiResource /api/categories` — authenticated category CRUD
 - `apiResource /api/products` — authenticated product CRUD
 - `apiResource /api/customers` — authenticated customer CRUD
@@ -40,6 +41,7 @@ Requirements: PHP 8.3+, Composer 2+, PostgreSQL PDO extension.
    composer install
    php artisan key:generate
    php artisan migrate
+   php artisan storage:link
    php artisan pos:make-admin
    php artisan serve
    ```
@@ -85,6 +87,8 @@ The database core (users, categories, products, customers and Sanctum tokens), R
 ## React local development
 
 Set `VITE_API_BASE_URL` in a local `.env` file (for example `http://127.0.0.1:8000/api`). For the Tailscale server use `http://100.91.202.1/api`; each device using that URL must be connected to Tailscale. The value is embedded in the public frontend build, so it must never contain credentials or secrets. The default is the Tailscale URL above.
+
+The catalog form migration adds category type/parent/color/image fields and product price/quantity controls, stock tracking, product options, color and image path. Apply new migrations on the API server with `php artisan migrate` after pulling the code. Run `php artisan storage:link` once so uploaded catalog images are served from `/storage`.
 
 **GitHub Pages deployment requirement:** GitHub Pages serves the frontend over HTTPS. Browsers block its requests to the currently known HTTP Tailscale API URL as mixed content, even with correct CORS headers. Before using the hosted page, provide an HTTPS API origin reachable by the intended devices and build with that URL, for example `VITE_API_BASE_URL=https://api.example.com/api`. Do not expose the API publicly until HTTPS and access controls are configured. Tailscale users can use the HTTP API from a local HTTP Vite development server while connected to the tailnet.
 
