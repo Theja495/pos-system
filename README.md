@@ -27,6 +27,10 @@ The Laravel API lives in `backend/`. Current endpoints:
 - `apiResource /api/categories` — authenticated category CRUD
 - `apiResource /api/products` — authenticated product CRUD
 - `apiResource /api/customers` — authenticated customer CRUD
+- `GET /api/sales` and `GET /api/sales/{sale}` — authenticated sales history and receipt details
+- `POST /api/sales` — authenticated checkout; accepts customer, payment method and product/variant quantities, while the API calculates prices and totals
+- `GET /api/inventory/movements` — authenticated stock movement history
+- `POST /api/inventory/adjustments` — owner/admin/manager stock adjustments, with non-negative stock validation
 
 All business endpoints require `Authorization: Bearer <token>`. Authenticated users can read catalogue and customer records. Only `owner` and `admin` roles can create, update, or delete categories, products, and customers; other roles receive HTTP 403. Login is rate-limited. Inactive users cannot sign in. CORS origins are configured using `CORS_ALLOWED_ORIGINS`; set this to the exact Back Office origin(s), separated by commas.
 
@@ -82,7 +86,7 @@ Products, categories, customers, shops, users, roles, sales, payments, inventory
 
 ## Development status
 
-The database core (users, categories, products, customers and Sanctum tokens), RLS protections, Laravel API routes, token login/logout, CORS config, admin bootstrap command and container build foundation are in place. API integration tests against the deployed service, role-permission enforcement, shops/inventory/sales modules, offline sync, backups and production readiness checks are still pending. Do not use this project for production billing until these are completed.
+The database core (users, categories, products, customers and Sanctum tokens), RLS protections, Laravel API routes, token login/logout, CORS config, admin bootstrap command and container build foundation are in place. Sales checkout/history and inventory adjustments/movement history are implemented in the Back Office and API. Shop management, Flutter POS/offline sync, backups and production readiness checks are still pending. Do not use this project for production billing until these are completed.
 
 ## React local development
 

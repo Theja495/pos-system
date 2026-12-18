@@ -1,24 +1,26 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LayoutDashboard, Package, Tags, Users, ShieldCheck, Search, Plus, Pencil, Trash2, X, Save, LogOut, RefreshCcw, Image as ImageIcon, ChevronDown, Info } from 'lucide-react';
+import { LayoutDashboard, Package, Tags, Users, ShieldCheck, Search, Plus, Pencil, Trash2, X, Save, LogOut, RefreshCcw, Image as ImageIcon, Info, ShoppingCart, Boxes } from 'lucide-react';
 import * as api from './api.js';
 import VariantOptions from './VariantOptions.jsx';
+import Sales from './Sales.jsx';
+import Inventory from './Inventory.jsx';
 
-const nav = [['Dashboard', LayoutDashboard], ['Products', Package], ['Categories', Tags], ['Customers', Users]];
+const nav = [['Dashboard', LayoutDashboard], ['Sales', ShoppingCart], ['Inventory', Boxes], ['Products', Package], ['Categories', Tags], ['Customers', Users]];
 const emptyDraft = { name: '', sku: '', barcode: '', category_id: '', selling_price: '', cost_price: '0', stock_quantity: '0', low_stock_level: '0', unit: 'Each', phone: '', email: '', description: '', type: 'main', parent_id: '', color: '#dedede', image_mode: 'image', price_change_enabled: true, quantity_change_enabled: false, track_stock: false, is_composite: false, is_combo: false, is_variant: false, is_ingredient: false };
 const palette = ['#dedede', '#7777ff', '#76dda8', '#d0ff79', '#ffc27b', '#f27ec2', '#c98bd4', '#ff7b80', '#ffff70'];
 const money = value => `Rs. ${Number(value || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function App() {
   const [user, setUser] = useState(null), [authReady, setAuthReady] = useState(false), [email, setEmail] = useState(''), [password, setPassword] = useState('');
-  const [active, setActive] = useState('Dashboard'), [products, setProducts] = useState([]), [categories, setCategories] = useState([]), [customers, setCustomers] = useState([]);
+  const [active, setActive] = useState('Dashboard'), [products, setProducts] = useState([]), [categories, setCategories] = useState([]), [customers, setCustomers] = useState([]), [sales, setSales] = useState([]), [movements, setMovements] = useState([]);
   const [loading, setLoading] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState(''), [query, setQuery] = useState(''), [form, setForm] = useState(null), [draft, setDraft] = useState(emptyDraft), [saving, setSaving] = useState(false);
   const [imageFile, setImageFile] = useState(null), [imagePreview, setImagePreview] = useState('');
 
   const refresh = useCallback(async () => {
     setLoading(true); setError('');
     try {
-      const [p, c, u] = await Promise.all([api.list('/products'), api.list('/categories'), api.list('/customers')]);
-      setProducts(p); setCategories(c); setCustomers(u);
+      const [p, c, u, s, m] = await Promise.all([api.list('/products'), api.list('/categories'), api.list('/customers'), api.list('/sales'), api.list('/inventory/movements')]);
+      setProducts(p); setCategories(c); setCustomers(u); setSales(s); setMovements(m);
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   }, []);
@@ -27,7 +29,7 @@ export default function App() {
   useEffect(() => { if (user) refresh(); }, [user, refresh]);
 
   const doLogin = async e => { e.preventDefault(); setError(''); setLoading(true); try { setUser(await api.login(email, password)); setPassword(''); } catch (e) { setError(e.message); } finally { setLoading(false); } };
-  const doLogout = async () => { try { await api.logout(); } catch { api.setToken(null); } setUser(null); setProducts([]); setCategories([]); setCustomers([]); };
+  const doLogout = async () => { try { await api.logout(); } catch { api.setToken(null); } setUser(null); setProducts([]); setCategories([]); setCustomers([]); setSales([]); setMovements([]); };
   const openForm = (type, item = null) => {
     setError(''); setNotice(''); setImageFile(null);
     const initial = item ? { ...emptyDraft, ...item, category_id: item.category_id ?? '', parent_id: item.parent_id ?? '' } : { ...emptyDraft, category_id: categories[0]?.id ?? '', sku: type === 'product' ? String(Math.floor(10000 + Math.random() * 90000)) : '' };
@@ -65,6 +67,8 @@ export default function App() {
   const canManage = ['owner', 'admin'].includes(user.role);
   const render = () => {
     if (active === 'Dashboard') return <><div className="hero"><div><small>WELCOME TO YOUR WORKSPACE</small><h2>Your business, at a glance.</h2><p>Live data from your POS API.</p></div><div className="hero-art"><div className="glass"><LayoutDashboard size={28}/><b>POS</b></div></div></div><div className="stats"><div><small>Products</small><b>{products.length}</b></div><div><small>Categories</small><b>{categories.length}</b></div><div><small>Customers</small><b>{customers.length}</b></div><div><small>Signed in as</small><b>{user.role}</b></div></div></>;
+    if (active === 'Sales') return <Sales products={products} customers={customers} sales={sales} onCompleted={refresh}/>;
+    if (active === 'Inventory') return <Inventory products={products} movements={movements} canAdjust={['owner', 'admin', 'manager'].includes(user.role)} onUpdated={refresh}/>;
     if (active === 'Products') return <><div className="toolbar"><p>Manage the product catalogue stored by the POS API.</p>{canManage && <button className="action primary" onClick={() => openForm('product')}><Plus size={15}/> Add product</button>}</div><SearchField query={query} setQuery={setQuery}/>{table(['Product','SKU / Barcode','Category','Price','Stock','Actions'], filteredProducts.map(p => <tr key={p.id}><td><b>{p.name}</b></td><td>{p.sku}<small className="muted">{p.barcode || 'No barcode'}</small></td><td>{p.category?.name || '—'}</td><td>{money(p.selling_price)}</td><td>{p.stock_quantity}</td><td>{canManage && action('product', p)}</td></tr>))}</>;
     if (active === 'Categories') return <><div className="toolbar"><p>Organize products into categories.</p>{canManage && <button className="action primary" onClick={() => openForm('category')}><Plus size={15}/> Add category</button>}</div>{table(['Category','Products','Actions'], categories.map(c => <tr key={c.id}><td><b>{c.name}</b></td><td>{c.products_count ?? '—'}</td><td>{canManage && action('category', c)}</td></tr>))}</>;
     return <><div className="toolbar"><p>Maintain customer contact records.</p>{canManage && <button className="action primary" onClick={() => openForm('customer')}><Plus size={15}/> Add customer</button>}</div><SearchField query={query} setQuery={setQuery}/>{table(['Customer','Phone','Email','Actions'], filteredCustomers.map(c => <tr key={c.id}><td><b>{c.name}</b></td><td>{c.phone || '—'}</td><td>{c.email || '—'}</td><td>{canManage && action('customer', c)}</td></tr>))}</>;
