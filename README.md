@@ -23,6 +23,7 @@ The Laravel API lives in `backend/`. Current endpoints:
 - `POST /api/auth/login` — issue a Sanctum bearer token
 - `GET /api/auth/me` — current authenticated user
 - `POST /api/auth/logout` — revoke current token
+- `apiResource /api/shops` — owner/admin shop CRUD; DELETE deactivates a shop instead of removing its record
 - `POST /api/media/image` — upload an authorized product or category image (max 2 MB)
 - `apiResource /api/categories` — authenticated category CRUD
 - `apiResource /api/products` — authenticated product CRUD
@@ -86,7 +87,7 @@ Products, categories, customers, shops, users, roles, sales, payments, inventory
 
 ## Development status
 
-The database core (users, categories, products, customers and Sanctum tokens), RLS protections, Laravel API routes, token login/logout, CORS config, admin bootstrap command and container build foundation are in place. Sales checkout/history and inventory adjustments/movement history are implemented in the Back Office and API. Shop management, Flutter POS/offline sync, backups and production readiness checks are still pending. Do not use this project for production billing until these are completed.
+The database core (users, categories, products, customers and Sanctum tokens), RLS protections, Laravel API routes, token login/logout, CORS config, admin bootstrap command and container build foundation are in place. Sales checkout/history and inventory adjustments/movement history are implemented in the Back Office and API. Shop registry management (create, edit, activate/deactivate) is implemented. Branch-level data isolation and shop assignment for users, products, inventory and sales are not implemented yet. Flutter POS/offline sync, backups and production readiness checks are still pending. Do not use this project for production billing until these are completed.
 
 ## React local development
 
