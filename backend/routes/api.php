@@ -1,13 +1,13 @@
 <?php
-use Illuminate\\Support\\Facades\\Route;
-use App\\Http\\Controllers\\Api\\AuthController;
-use App\\Http\\Controllers\\Api\\CategoryController;
-use App\\Http\\Controllers\\Api\\ProductController;
-use App\\Http\\Controllers\\Api\\CustomerController;
-use App\\Http\\Controllers\\Api\\CatalogImageController;
-use App\\Http\\Controllers\\Api\\SaleController;
-use App\\Http\\Controllers\\Api\\InventoryController;
-use App\\Http\\Controllers\\Api\\UserController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\CatalogImageController;
+use App\Http\Controllers\Api\SaleController;
+use App\Http\Controllers\Api\InventoryController;
+use App\Http\Controllers\Api\UserController;
 
 Route::get('/health', fn () => response()->json(['status'=>'ok','service'=>'pos-api','timestamp'=>now()->toISOString()]));
 Route::post('/auth/login', [AuthController::class,'login'])->middleware('throttle:5,1');
