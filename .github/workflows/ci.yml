@@ -54,7 +54,9 @@ jobs:
           CACHE_STORE: array
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
-        run: php artisan list --no-ansi
+        run: |
+          mkdir -p bootstrap/cache
+          php artisan list --no-ansi
 
   frontend:
     name: Frontend build
