@@ -14,6 +14,8 @@ export default function Sales({ products, customers, sales, onCompleted }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState('');
+  const [customerForm, setCustomerForm] = useState(false);
+  const [customerDraft, setCustomerDraft] = useState({ name: '', phone: '', email: '' });
   const total = useMemo(() => cart.reduce((sum, line) => sum + Number(line.price) * Number(line.quantity), 0), [cart]);
   const filtered = useMemo(() => products.filter(product => product.is_active && [product.name, product.sku, product.barcode].join(' ').toLowerCase().includes(query.toLowerCase())), [products, query]);
 
@@ -40,7 +42,7 @@ export default function Sales({ products, customers, sales, onCompleted }) {
     .map(line => line.key === key ? { ...line, quantity: Math.max(0, Math.round((line.quantity + amount) * 1000) / 1000) } : line)
     .filter(line => line.quantity > 0));
 
-  const checkout = async event => {
+  const saveCustomer = async event => { event.preventDefault(); setSaving(true); setError(''); try { const customer = await api.create('/customers', customerDraft); setCustomerId(String(customer.id)); setCustomerDraft({ name: '', phone: '', email: '' }); setCustomerForm(false); await onCompleted(); } catch (exception) { setError(exception.message); } finally { setSaving(false); } };\n\n  const checkout = async event => {
     event.preventDefault();
     if (!cart.length) return;
     setSaving(true); setError(''); setReceipt('');
@@ -82,7 +84,7 @@ export default function Sales({ products, customers, sales, onCompleted }) {
           </div>)}
           {!cart.length && <div className="cart-empty">Choose products to start a sale.</div>}
         </div>
-        <label className="field">Customer (optional)<select value={customerId} onChange={event => setCustomerId(event.target.value)}><option value="">Walk-in customer</option>{customers.map(customer => <option key={customer.id} value={customer.id}>{customer.name}{customer.phone ? ` · ${customer.phone}` : ''}</option>)}</select></label>
+        <div className="customer-select-row"><label className="field">Customer (optional)<select value={customerId} onChange={event => setCustomerId(event.target.value)}><option value="">Walk-in customer</option>{customers.map(customer => <option key={customer.id} value={customer.id}>{customer.name}{customer.phone ? ' · ' + customer.phone : ''}</option>)}</select></label><button type="button" className="action secondary" onClick={() => setCustomerForm(true)}><Plus size={14}/> New customer</button></div>
         <label className="field">Payment method<select value={paymentMethod} onChange={event => setPaymentMethod(event.target.value)}><option value="cash">Cash</option><option value="card">Card</option><option value="transfer">Bank transfer</option></select></label>
         {paymentMethod === 'cash' && <label className="field">Cash received (LKR)<input type="number" min={total.toFixed(2)} step="0.01" value={tendered} onChange={event => setTendered(event.target.value)} placeholder={total.toFixed(2)}/></label>}
         <div className="checkout-total"><span>Total</span><b>{money(total)}</b></div>
@@ -94,5 +96,6 @@ export default function Sales({ products, customers, sales, onCompleted }) {
       <div className="panel-title"><div><h3>Recent sales</h3><small>Latest transactions recorded by the POS API.</small></div></div>
       <div className="table-wrap"><table><thead><tr><th>Receipt</th><th>Date</th><th>Customer</th><th>Cashier</th><th>Payment</th><th>Total</th></tr></thead><tbody>{sales.map(sale => <tr key={sale.id}><td><b>{sale.receipt_number}</b><small className="muted">{sale.items_count ?? 0} items</small></td><td>{new Date(sale.created_at).toLocaleString()}</td><td>{sale.customer?.name || 'Walk-in'}</td><td>{sale.cashier?.name || '—'}</td><td>{sale.payment_method}</td><td>{money(sale.total)}</td></tr>)}</tbody></table>{!sales.length && <div className="no-data">No sales recorded yet.</div>}</div>
     </section>
+    {customerForm && <div className="modal-backdrop" onClick={() => setCustomerForm(false)}><form className="modal" onSubmit={saveCustomer} onClick={event => event.stopPropagation()}><div className="modal-head"><h2>New customer</h2><button type="button" onClick={() => setCustomerForm(false)}>×</button></div><label className="field">Customer name<input required maxLength="180" value={customerDraft.name} onChange={event => setCustomerDraft({ ...customerDraft, name: event.target.value })}/></label><label className="field">Phone<input maxLength="40" value={customerDraft.phone} onChange={event => setCustomerDraft({ ...customerDraft, phone: event.target.value })}/></label><label className="field">Email<input type="email" maxLength="180" value={customerDraft.email} onChange={event => setCustomerDraft({ ...customerDraft, email: event.target.value })}/></label><div className="modal-actions"><button type="button" className="action secondary" onClick={() => setCustomerForm(false)}>Cancel</button><button className="action primary" disabled={saving}>{saving ? 'Saving…' : 'Save customer'}</button></div></form></div>}
   </div>;
 }
