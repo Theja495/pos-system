@@ -23,11 +23,16 @@ The Laravel API lives in `backend/`. Current endpoints:
 - `POST /api/auth/login` — issue a Sanctum bearer token
 - `GET /api/auth/me` — current authenticated user
 - `POST /api/auth/logout` — revoke current token
+- `POST /api/media/image` — upload an authorized product or category image (max 2 MB)
 - `apiResource /api/categories` — authenticated category CRUD
 - `apiResource /api/products` — authenticated product CRUD
 - `apiResource /api/customers` — authenticated customer CRUD
+- `GET /api/sales` and `GET /api/sales/{sale}` — authenticated sales history and receipt details
+- `POST /api/sales` — authenticated checkout; accepts customer, payment method and product/variant quantities, while the API calculates prices and totals
+- `GET /api/inventory/movements` — authenticated stock movement history
+- `POST /api/inventory/adjustments` — owner/admin/manager stock adjustments, with non-negative stock validation
 
-All business endpoints require `Authorization: Bearer <token>`. Login is rate-limited. Inactive users cannot sign in. CORS origins are configured using `CORS_ALLOWED_ORIGINS`; the default includes the GitHub Pages origin and local Vite development.
+All business endpoints require `Authorization: Bearer <token>`. Authenticated users can read catalogue and customer records. Only `owner` and `admin` roles can create, update, or delete categories, products, and customers; other roles receive HTTP 403. Login is rate-limited. Inactive users cannot sign in. CORS origins are configured using `CORS_ALLOWED_ORIGINS`; set this to the exact Back Office origin(s), separated by commas.
 
 ### Local backend setup
 
@@ -40,6 +45,7 @@ Requirements: PHP 8.3+, Composer 2+, PostgreSQL PDO extension.
    composer install
    php artisan key:generate
    php artisan migrate
+   php artisan storage:link
    php artisan pos:make-admin
    php artisan serve
    ```
@@ -80,9 +86,15 @@ Products, categories, customers, shops, users, roles, sales, payments, inventory
 
 ## Development status
 
-The database core (users, categories, products, customers and Sanctum tokens), RLS protections, Laravel API routes, token login/logout, CORS config, admin bootstrap command and container build foundation are in place. API integration tests against the deployed service, role-permission enforcement, shops/inventory/sales modules, offline sync, backups and production readiness checks are still pending. Do not use this project for production billing until these are completed.
+The database core (users, categories, products, customers and Sanctum tokens), RLS protections, Laravel API routes, token login/logout, CORS config, admin bootstrap command and container build foundation are in place. Sales checkout/history and inventory adjustments/movement history are implemented in the Back Office and API. Shop management, Flutter POS/offline sync, backups and production readiness checks are still pending. Do not use this project for production billing until these are completed.
 
 ## React local development
+
+Set `VITE_API_BASE_URL` in a local `.env` file (for example `http://127.0.0.1:8000/api`). For the Tailscale server use `http://100.91.202.1/api`; each device using that URL must be connected to Tailscale. The value is embedded in the public frontend build, so it must never contain credentials or secrets. The default is the Tailscale URL above.
+
+The catalog form migrations add category type/parent/color/image fields and product price/quantity controls, stock tracking, product options, color, image path, and SKU-based product variants with option values such as `Size: L/M/S`. Variant option combinations are stored with individual SKUs and price/cost/stock values; the parent product retains its own SKU. Apply new migrations on the API server with `php artisan migrate` after pulling the code. Run `php artisan storage:link` once so uploaded catalog images are served from `/storage`.
+
+**GitHub Pages and Tailscale HTTPS:** The Pages workflow builds against `https://thejan-optiplex-390.tailb7723d.ts.net/api`. The Ubuntu host must run Tailscale Serve proxying HTTPS to its local Nginx API. Serve keeps the API reachable only by authorized tailnet devices; do not use Funnel. Enable HTTPS certificates/MagicDNS in the Tailscale admin console, then run `tailscale serve --bg http://127.0.0.1:80` on the POS host. Add `https://theja495.github.io` to `CORS_ALLOWED_ORIGINS` on the API host and refresh Laravel's config cache. Any phone or computer using the GitHub Pages Back Office must be connected to the same tailnet. The HTTPS API health check should return `status: ok` before using the hosted frontend.
 
 Install Node.js, then run:
 ```bash
