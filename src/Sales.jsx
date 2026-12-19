@@ -42,7 +42,9 @@ export default function Sales({ products, customers, sales, onCompleted }) {
     .map(line => line.key === key ? { ...line, quantity: Math.max(0, Math.round((line.quantity + amount) * 1000) / 1000) } : line)
     .filter(line => line.quantity > 0));
 
-  const saveCustomer = async event => { event.preventDefault(); setSaving(true); setError(''); try { const customer = await api.create('/customers', customerDraft); setCustomerId(String(customer.id)); setCustomerDraft({ name: '', phone: '', email: '' }); setCustomerForm(false); await onCompleted(); } catch (exception) { setError(exception.message); } finally { setSaving(false); } };\n\n  const checkout = async event => {
+  const saveCustomer = async event => { event.preventDefault(); setSaving(true); setError(''); try { const customer = await api.create('/customers', customerDraft); setCustomerId(String(customer.id)); setCustomerDraft({ name: '', phone: '', email: '' }); setCustomerForm(false); await onCompleted(); } catch (exception) { setError(exception.message); } finally { setSaving(false); } };
+
+  const checkout = async event => {
     event.preventDefault();
     if (!cart.length) return;
     setSaving(true); setError(''); setReceipt('');
