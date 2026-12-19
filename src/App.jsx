@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LayoutDashboard, Package, Tags, Users, ShieldCheck, Search, Plus, Pencil, Trash2, X, Save, LogOut, RefreshCcw, Image as ImageIcon, Info, ShoppingCart, Boxes } from 'lucide-react';
+import { LayoutDashboard, Package, Tags, Users, ShieldCheck, Search, Plus, Pencil, Trash2, X, Save, LogOut, RefreshCcw, Image as ImageIcon, Info, ShoppingCart, Boxes, Store } from 'lucide-react';
 import * as api from './api.js';
 import VariantOptions from './VariantOptions.jsx';
 import Sales from './Sales.jsx';
 import Inventory from './Inventory.jsx';
 import UsersPage from './Users.jsx';
+import ShopsPage from './Shops.jsx';
 
-const nav = [['Dashboard', LayoutDashboard], ['Sales', ShoppingCart], ['Inventory', Boxes], ['Products', Package], ['Categories', Tags], ['Customers', Users], ['Users & Roles', ShieldCheck]];
+const nav = [['Dashboard', LayoutDashboard], ['Sales', ShoppingCart], ['Inventory', Boxes], ['Products', Package], ['Categories', Tags], ['Customers', Users], ['Users & Roles', ShieldCheck], ['Shop Management', Store]];
 const emptyDraft = { name: '', sku: '', barcode: '', category_id: '', selling_price: '', cost_price: '0', stock_quantity: '0', low_stock_level: '0', unit: 'Each', phone: '', email: '', description: '', type: 'main', parent_id: '', color: '#dedede', image_mode: 'image', price_change_enabled: true, quantity_change_enabled: false, track_stock: false, is_composite: false, is_combo: false, is_variant: false, is_ingredient: false };
 const palette = ['#dedede', '#7777ff', '#76dda8', '#d0ff79', '#ffc27b', '#f27ec2', '#c98bd4', '#ff7b80', '#ffff70'];
 const money = value => `Rs. ${Number(value || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -71,6 +72,7 @@ export default function App() {
     if (active === 'Sales') return <Sales products={products} customers={customers} sales={sales} onCompleted={refresh}/>;
     if (active === 'Inventory') return <Inventory products={products} movements={movements} canAdjust={['owner', 'admin', 'manager'].includes(user.role)} onUpdated={refresh}/>;
     if (active === 'Users & Roles') return canManage ? <UsersPage currentUser={user}/> : <div className="alert error">You do not have permission to manage users.</div>;
+    if (active === 'Shop Management') return canManage ? <ShopsPage/> : <div className="alert error">You do not have permission to manage shops.</div>;
     if (active === 'Products') return <><div className="toolbar"><p>Manage the product catalogue stored by the POS API.</p>{canManage && <button className="action primary" onClick={() => openForm('product')}><Plus size={15}/> Add product</button>}</div><SearchField query={query} setQuery={setQuery}/>{table(['Product','SKU / Barcode','Category','Price','Stock','Actions'], filteredProducts.map(p => <tr key={p.id}><td><b>{p.name}</b></td><td>{p.sku}<small className="muted">{p.barcode || 'No barcode'}</small></td><td>{p.category?.name || '—'}</td><td>{money(p.selling_price)}</td><td>{p.stock_quantity}</td><td>{canManage && action('product', p)}</td></tr>))}</>;
     if (active === 'Categories') return <><div className="toolbar"><p>Organize products into categories.</p>{canManage && <button className="action primary" onClick={() => openForm('category')}><Plus size={15}/> Add category</button>}</div>{table(['Category','Products','Actions'], categories.map(c => <tr key={c.id}><td><b>{c.name}</b></td><td>{c.products_count ?? '—'}</td><td>{canManage && action('category', c)}</td></tr>))}</>;
     return <><div className="toolbar"><p>Maintain customer contact records.</p>{canManage && <button className="action primary" onClick={() => openForm('customer')}><Plus size={15}/> Add customer</button>}</div><SearchField query={query} setQuery={setQuery}/>{table(['Customer','Phone','Email','Actions'], filteredCustomers.map(c => <tr key={c.id}><td><b>{c.name}</b></td><td>{c.phone || '—'}</td><td>{c.email || '—'}</td><td>{canManage && action('customer', c)}</td></tr>))}</>;
